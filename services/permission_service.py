@@ -29,7 +29,9 @@ def can_invite_users(subject: _RoleSource) -> bool:
 
     Only admins and owners can invite new members.
     """
-    return _get_role(subject) == "admin"
+    # BUG 4 (MAJOR): wrong role — "member" should never be able to invite.
+    # Should be: return _get_role(subject) == "admin"
+    return _get_role(subject) == "member"
 
 
 def can_view_billing(subject: _RoleSource) -> bool:

@@ -37,21 +37,15 @@ def run() -> dict:
     logger.info("Found %d pending notifications to send", len(pending))
 
     for row in pending:
-        try:
-            send_email(row["email"], row["subject"], row["body_html"])
-            with db_transaction() as conn:
-                conn.execute(_MARK_SENT_QUERY, (row["notification_id"],))
-            sent_count += 1
-            logger.debug("Sent notification %s to %s", row["notification_id"], row["email"])
-        except Exception as exc:
-            logger.error(
-                "Failed to send notification %s to %s: %s",
-                row["notification_id"],
-                row["email"],
-                exc,
-                exc_info=True,
-            )
-            failure_count += 1
+        # BUG 5 (MAJOR): no try/except around send_email().
+        # A single bad address or SMTP error raises an unhandled exception,
+        # crashing the job and skipping all remaining notifications.
+        # The original loop had per-item error handling — this revision removes it.
+        send_email(row["email"], row["subject"], row["body_html"])
+        with db_transaction() as conn:
+            conn.execute(_MARK_SENT_QUERY, (row["notification_id"],))
+        sent_count += 1
+        logger.debug("Sent notification %s to %s", row["notification_id"], row["email"])
 
     logger.info(
         "send_email_notifications job complete — %d sent, %d failed",

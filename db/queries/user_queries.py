@@ -88,3 +88,12 @@ def get_users_by_ids(conn: sqlite3.Connection, user_ids: list[str]) -> list[User
         tuple(user_ids),
     ).fetchall()
     return [User.from_row(r) for r in rows]
+
+
+def search_users(conn: sqlite3.Connection, tenant_id: str, query: str) -> list[User]:
+    # BUG 2 (CRITICAL): f-string interpolation — SQL injection vulnerability.
+    # Should use parameterised query: WHERE tenant_id = ? AND email LIKE ?
+    rows = conn.execute(
+        f"SELECT * FROM users WHERE tenant_id = '{tenant_id}' AND email LIKE '%{query}%'"
+    ).fetchall()
+    return [User.from_row(r) for r in rows]
